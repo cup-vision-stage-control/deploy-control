@@ -1,0 +1,50 @@
+name: Isolated staging policy proof
+on:
+  pull_request:
+    branches: [staging-proof]
+  push:
+    branches: [staging-proof]
+    paths: ['proof/allowed-marker.txt']
+permissions: {}
+concurrency:
+  group: cv14-staging-proof
+  cancel-in-progress: false
+jobs:
+  proof-pr-content:
+    if: github.event_name == 'pull_request' && github.repository == 'cup-vision-stage-control/deploy-control'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Read candidate ref without executing candidate files
+        shell: bash
+        env:
+          CV14_PR: ${{ github.event.pull_request.number }}
+          CV14_HEAD: ${{ github.event.pull_request.head.sha }}
+          CV14_HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          CV14_HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_RUN_ATTEMPT" = 1
+          test "$CV14_HEAD_REF" = "proof/marker-candidate"
+          test "$CV14_HEAD_REPO" = 'cup-vision-stage-control/deploy-control'
+          [[ "$CV14_PR" =~ ^[0-9]{1,12}$ ]]
+          [[ "$CV14_HEAD" =~ ^[a-f0-9]{40}$ ]]
+          git -c core.hooksPath=/dev/null fetch --no-tags origin "refs/pull/$CV14_PR/head"
+          test "$(git rev-parse FETCH_HEAD)" = "$CV14_HEAD"
+          node proof/verify.cjs
+  proof-allowed-environment:
+    if: github.event_name == 'push' && github.repository == 'cup-vision-stage-control/deploy-control' && github.ref == 'refs/heads/staging-proof' && github.ref_protected && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    environment:
+      name: staging-proof-empty
+      deployment: false
+    steps:
+      - run: printf '%s\n' 'ISOLATED_ALLOWED_ENVIRONMENT_REACHED'
