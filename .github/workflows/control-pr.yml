@@ -1,0 +1,23 @@
+name: Control PR smoke test
+run-name: Control PR smoke test
+on:
+  pull_request:
+    branches: [staging-control]
+permissions: {}
+jobs:
+  control-pr-gate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - name: Verify control gate fixture
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          with open(os.environ['GITHUB_EVENT_PATH'], encoding='utf-8') as event:
+              pr = json.load(event).get('pull_request', {})
+          ok = pr.get('head', {}).get('ref') == 'ci-probe/pass'
+          print('CONTROL_PR_GATE_PASS' if ok else 'CONTROL_PR_GATE_FAIL')
+          raise SystemExit(0 if ok else 1)
+          PY
