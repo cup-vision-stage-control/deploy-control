@@ -1,3 +1,4 @@
+# Branch protection success verification fixture
 name: Control PR smoke test
 run-name: Control PR smoke test
 on:
