@@ -1,0 +1,18 @@
+name: Environment policy fixture
+run-name: Environment policy fixture
+on:
+  push:
+    branches: [staging-control, env-probe/denied]
+permissions: {}
+jobs:
+  verify-environment:
+    if: ${{ github.run_attempt == 1 }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    environment:
+      name: staging-deploy
+      deployment: false
+    steps:
+      - name: Report allowed fixture
+        shell: bash
+        run: printf '%s\n' 'ENVIRONMENT_FIXTURE_REACHED'
